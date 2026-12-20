@@ -1,0 +1,118 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'yui300910@gmail.com';
+    }
+
+    function isNonNegNumber(val) {
+      return val is int && val >= 0 && val <= 1000000;
+    }
+
+    function isValidAdminBackup(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'announcementsCount',
+          'dossiersCount',
+          'statRequestsCount',
+          'missionsCount',
+          'thuyQuanCount',
+          'productsCount',
+          'taxRecordsCount',
+          'summaryNote',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'announcementsCount',
+          'dossiersCount',
+          'statRequestsCount',
+          'missionsCount',
+          'thuyQuanCount',
+          'productsCount',
+          'taxRecordsCount',
+          'summaryNote',
+          'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && isNonNegNumber(data.announcementsCount)
+        && isNonNegNumber(data.dossiersCount)
+        && isNonNegNumber(data.statRequestsCount)
+        && isNonNegNumber(data.missionsCount)
+        && isNonNegNumber(data.thuyQuanCount)
+        && isNonNegNumber(data.productsCount)
+        && isNonNegNumber(data.taxRecordsCount)
+        && data.summaryNote is string
+        && data.summaryNote.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminAuditEntry(data) {
+      return data.keys().hasAll(['ownerId', 'action', 'detail', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'action', 'detail', 'createdAt'])
+        && data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.action is string
+        && data.action.size() >= 1
+        && data.action.size() <= 120
+        && data.detail is string
+        && data.detail.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    match /admin_backups/{backupId} {
+      allow get: if isAdmin() && isValidId(backupId) && existing().ownerId == request.auth.uid;
+      allow list: if isAdmin() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAdmin()
+        && isValidId(backupId)
+        && isValidAdminBackup(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(backupId)
+        && isValidAdminBackup(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['summaryNote']);
+      allow delete: if isAdmin() && isValidId(backupId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /admin_audits/{auditId} {
+      allow get: if isAdmin() && isValidId(auditId) && existing().ownerId == request.auth.uid;
+      allow list: if isAdmin() && resource.data.ownerId == request.auth.uid;
+      allow create: if isAdmin()
+        && isValidId(auditId)
+        && isValidAdminAuditEntry(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(auditId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

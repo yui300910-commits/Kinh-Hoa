@@ -1,0 +1,63 @@
+{
+  "entities": {
+    "AdminBackup": {
+      "title": "AdminBackup",
+      "description": "Cloud snapshot summary stored exclusively by the verified admin account (yui300910@gmail.com).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "announcementsCount": { "type": "number" },
+        "dossiersCount": { "type": "number" },
+        "statRequestsCount": { "type": "number" },
+        "missionsCount": { "type": "number" },
+        "thuyQuanCount": { "type": "number" },
+        "productsCount": { "type": "number" },
+        "taxRecordsCount": { "type": "number" },
+        "summaryNote": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "announcementsCount",
+        "dossiersCount",
+        "statRequestsCount",
+        "missionsCount",
+        "thuyQuanCount",
+        "productsCount",
+        "taxRecordsCount",
+        "summaryNote",
+        "createdAt"
+      ]
+    },
+    "AdminAuditEntry": {
+      "title": "AdminAuditEntry",
+      "description": "Private audit log entry reserved exclusively for the verified admin account.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "action": { "type": "string", "maxLength": 120 },
+        "detail": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "action", "detail", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admin_backups/{backupId}": {
+      "schema": { "$ref": "#/entities/AdminBackup" },
+      "description": "Admin-only snapshot backups readable and writable exclusively by yui300910@gmail.com with verified email."
+    },
+    "/admin_audits/{auditId}": {
+      "schema": { "$ref": "#/entities/AdminAuditEntry" },
+      "description": "Admin-only audit records readable and writable exclusively by yui300910@gmail.com with verified email."
+    }
+  }
+}

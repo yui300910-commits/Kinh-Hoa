@@ -1,0 +1,6 @@
+{
+  "name": "Kinh Hoa Văn Khố",
+  "description": "Cổng thông tin, văn khố hồ sơ nghệ sĩ, chỉ số ngẫu nhiên, mạng xã hội OC, confession ẩn danh, dịch vụ thuỷ quân và quản trị giải trí showbiz.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
